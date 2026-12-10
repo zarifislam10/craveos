@@ -1,4 +1,4 @@
-export type Page = "home" | "menu" | "flavor";
+export type Page = "home" | "mood" | "menu" | "flavor";
 
 type Props = {
   activePage: Page;
@@ -9,6 +9,7 @@ type Props = {
 
 const tabs: { id: Page; label: string }[] = [
   { id: "home", label: "Home" },
+  { id: "mood", label: "Mood Scan" },
   { id: "menu", label: "Menu" },
   { id: "flavor", label: "Flavor Profile" },
 ];
@@ -18,7 +19,6 @@ export function FloatingNav({ activePage, bagCount, onNavigate, onBag }: Props) 
     <header className="floating-nav">
       <button className="brand-lockup" onClick={() => onNavigate("home")} aria-label="CraveOS home">
         <span className="wordmark">CRAVEOS</span>
-        <span className="brand-meta">37,142 LOCATIONS // WORLDWIDE</span>
       </button>
       <nav className="glass-pill nav-tabs" aria-label="Primary navigation">
         {tabs.map((tab) => (

@@ -1,41 +1,75 @@
-import { FormEvent, useLayoutEffect, useRef, useState } from "react";
-import type { Branch } from "../types";
+import { useEffect, useImperativeHandle, useRef, useState, type FormEvent, forwardRef } from "react";
+import type { Branch, MascotState } from "../types";
 
-export type MascotMood = "idle" | "thinking" | "happy" | "unimpressed";
 export type ChatMessage = { id: number; role: "user" | "bot"; text: string };
+
+export type CraveBotHandle = {
+  focusInput: () => void;
+  prefill: (text: string) => void;
+};
 
 type Props = {
   branches: Branch[];
   branch: Branch;
   messages: ChatMessage[];
-  mood: MascotMood;
+  mascotState: MascotState;
   mobileOpen: boolean;
   onBranchChange: (branch: Branch) => void;
   onCloseMobile: () => void;
   onSend: (message: string) => void;
 };
 
-function MascotDisplay({ mood }: { mood: MascotMood }) {
+const MASCOT_FALLBACK = "./assets/cravebot.png";
+const mascotSources: Record<MascotState, string> = {
+  idle: "./images/mascot/idle.png",
+  thinking: "./images/mascot/thinking.png",
+  happy: "./images/mascot/happy.png",
+  annoyed: "./images/mascot/annoyed.png",
+};
+
+function MascotDisplay({ state }: { state: MascotState }) {
   return (
-    <div className={`mascot-display mood-${mood}`}>
-      <div className="mascot-state">{mood}</div>
-      <img src="/assets/cravebot.png" alt={`CraveBot is ${mood}`} />
-      {mood === "thinking" && <div className="thought-dots">•••</div>}
-      {mood === "unimpressed" && <div className="flat-mouth" />}
+    <div className={`mascot-display mood-${state}`}>
+      <img
+        key={state}
+        src={mascotSources[state]}
+        alt={`CraveBot is ${state}`}
+        onError={(event) => {
+          const img = event.currentTarget;
+          if (img.dataset.fallbackApplied === "1") return;
+          img.dataset.fallbackApplied = "1";
+          img.src = MASCOT_FALLBACK;
+        }}
+      />
+      {state === "thinking" && <div className="thought-dots">•••</div>}
+      {state === "annoyed" && <div className="flat-mouth" />}
     </div>
   );
 }
 
-const prompts = ["$8 & study stress", "2 AM & broke", "Spicy under $10"];
+const prompts = ["$8 & study stress", "2 AM & broke", "Spicy under $10", "Sync dal to Flushing"];
 
-export function CraveBotSidebar(props: Props) {
+export const CraveBotSidebar = forwardRef<CraveBotHandle, Props>(function CraveBotSidebar(
+  props,
+  ref,
+) {
   const [input, setInput] = useState("");
   const feedRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  useLayoutEffect(() => {
+  useImperativeHandle(ref, () => ({
+    focusInput: () => inputRef.current?.focus(),
+    prefill: (text: string) => {
+      setInput(text);
+      window.setTimeout(() => inputRef.current?.focus(), 0);
+    },
+  }));
+
+  useEffect(() => {
     const feed = feedRef.current;
-    if (feed) feed.scrollTop = feed.scrollHeight;
-  }, [props.messages, props.mobileOpen]);
+    if (!feed) return;
+    feed.scrollTo({ top: feed.scrollHeight, behavior: "smooth" });
+  }, [props.messages, props.mobileOpen, props.mascotState]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -55,11 +89,19 @@ export function CraveBotSidebar(props: Props) {
           ×
         </button>
       </div>
-      <MascotDisplay mood={props.mood} />
+      <MascotDisplay state={props.mascotState} />
       <div className="chat-feed" ref={feedRef}>
         {props.messages.map((message) => (
           <div className={`message-row ${message.role}`} key={message.id}>
-            {message.role === "bot" && <img src="/assets/cravebot.png" alt="" />}
+            {message.role === "bot" && (
+              <img
+                src={MASCOT_FALLBACK}
+                alt=""
+                onError={(event) => {
+                  event.currentTarget.style.display = "none";
+                }}
+              />
+            )}
             <div className="message-bubble">{message.text}</div>
           </div>
         ))}
@@ -74,6 +116,7 @@ export function CraveBotSidebar(props: Props) {
         </div>
         <form className="chat-input" onSubmit={submit}>
           <input
+            ref={inputRef}
             value={input}
             onChange={(event) => setInput(event.target.value)}
             placeholder="Ask CraveBot anything..."
@@ -105,4 +148,4 @@ export function CraveBotSidebar(props: Props) {
       </footer>
     </aside>
   );
-}
+});

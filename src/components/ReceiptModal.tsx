@@ -1,18 +1,21 @@
-import type { Branch, Combo } from "../types";
+import type { BagItem, Branch } from "../types";
 
 export function ReceiptModal({
   branch,
   items,
   open,
+  neutralMode,
   onClose,
 }: {
   branch: Branch;
-  items: Combo[];
+  items: BagItem[];
   open: boolean;
+  neutralMode: boolean;
   onClose: () => void;
 }) {
   if (!open) return null;
-  const subtotal = items.reduce((sum, item) => sum + item.price, 0);
+  const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const surge = items.length && !neutralMode ? branch.surge : 0;
   return (
     <div className="modal-scrim" role="dialog" aria-modal="true" aria-label="Order receipt">
       <div className="receipt">
@@ -25,15 +28,17 @@ export function ReceiptModal({
         <strong>{branch.name}</strong>
         <span>LOCATION ID: {branch.code}</span>
         <div className="receipt-rule">--------------------------------</div>
-        {items.map((item, index) => (
-          <p className="receipt-line" key={index}>
-            <span>1x {item.shortTitle}</span>
-            <b>${item.price.toFixed(2)}</b>
+        {items.map((item) => (
+          <p className="receipt-line" key={item.id}>
+            <span>
+              {item.quantity}x {item.shortTitle}
+            </span>
+            <b>${(item.price * item.quantity).toFixed(2)}</b>
           </p>
         ))}
         <p className="receipt-line">
-          <span>BRANCH SURGE</span>
-          <b>${branch.surge.toFixed(2)}</b>
+          <span>{neutralMode ? "SURGE · NEUTRAL" : "BRANCH SURGE"}</span>
+          <b>${surge.toFixed(2)}</b>
         </p>
         <p className="receipt-line">
           <span>MOOD TAX APPLIED</span>
@@ -42,7 +47,7 @@ export function ReceiptModal({
         <div className="receipt-rule">--------------------------------</div>
         <p className="receipt-line receipt-total">
           <span>TOTAL</span>
-          <b>${(subtotal + branch.surge).toFixed(2)}</b>
+          <b>${(subtotal + surge).toFixed(2)}</b>
         </p>
         <div className="pickup-code">
           KIOSK #04
