@@ -1,0 +1,10 @@
+{
+  "description": "Browse grocery menu items, compare prices, and get personalized help from a burger-themed chatbot, with clear pricing and up-to-date budget badges.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
