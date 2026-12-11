@@ -21,6 +21,8 @@ export function SwipeDeck({ picks, mood, neutralMode, onAdd, onDone, onRescan }:
   const [exitDir, setExitDir] = useState<"left" | "right" | null>(null);
   const [addedCount, setAddedCount] = useState(0);
   const startX = useRef(0);
+  const draggingRef = useRef(false);
+  const dragXRef = useRef(0);
 
   const current = picks[index];
   const visible = picks.slice(index, index + 3);
@@ -50,22 +52,30 @@ export function SwipeDeck({ picks, mood, neutralMode, onAdd, onDone, onRescan }:
     }, EXIT_MS);
   };
 
-  const onPointerDown = (event: ReactPointerEvent) => {
+  const onPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
     if (exitDir) return;
-    (event.target as HTMLElement).setPointerCapture?.(event.pointerId);
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    event.preventDefault();
     startX.current = event.clientX;
+    dragXRef.current = 0;
+    draggingRef.current = true;
     setDrag({ x: 0, active: true });
   };
 
-  const onPointerMove = (event: ReactPointerEvent) => {
-    if (!drag.active || exitDir) return;
-    setDrag({ x: event.clientX - startX.current, active: true });
+  const onPointerMove = (event: ReactPointerEvent<HTMLElement>) => {
+    if (!draggingRef.current || exitDir) return;
+    const delta = event.clientX - startX.current;
+    dragXRef.current = delta;
+    setDrag({ x: delta, active: true });
   };
 
-  const onPointerUp = () => {
-    if (!drag.active) return;
-    if (drag.x > SWIPE_THRESHOLD) swipe("right");
-    else if (drag.x < -SWIPE_THRESHOLD) swipe("left");
+  const onPointerUp = (event: ReactPointerEvent<HTMLElement>) => {
+    if (!draggingRef.current) return;
+    draggingRef.current = false;
+    event.currentTarget.releasePointerCapture?.(event.pointerId);
+    const finalX = dragXRef.current;
+    if (finalX > SWIPE_THRESHOLD) swipe("right");
+    else if (finalX < -SWIPE_THRESHOLD) swipe("left");
     else setDrag({ x: 0, active: false });
   };
 

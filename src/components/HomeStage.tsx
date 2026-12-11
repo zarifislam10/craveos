@@ -36,17 +36,6 @@ export function HomeStage({
     <div className="home-stage page-stage">
       <div className="sky-glow sky-glow-top" aria-hidden="true" />
       <div className="sky-glow sky-glow-bottom" aria-hidden="true" />
-      {[
-        ["eat", "eat-1"],
-        ["eat", "eat-2"],
-        ["eat", "eat-3"],
-        ["eat", "eat-4"],
-        ["eat", "eat-5"],
-      ].map(([label, cls]) => (
-        <span className={`eat-word ${cls}`} key={cls}>
-          {label}
-        </span>
-      ))}
 
       <div className="home-content">
         <div className="mood-pill glass-pill">

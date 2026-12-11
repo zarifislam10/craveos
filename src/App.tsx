@@ -20,6 +20,7 @@ import {
   pickHeroCombo,
   themeFromMood,
 } from "./data";
+import { useMascotLife } from "./hooks/useMascotLife";
 import { getMockedChatResponse } from "./mockChat";
 import { clearCraveState, useLocalState } from "./storage";
 import type {
@@ -73,7 +74,9 @@ export default function App() {
   const [bagOpen, setBagOpen] = useState(false);
   const [receiptOpen, setReceiptOpen] = useState(false);
   const [mobileChatOpen, setMobileChatOpen] = useState(false);
+  const [chatMinimized, setChatMinimized] = useState(false);
   const [mascotState, setMascotState] = useState<MascotState>("idle");
+  const mascotLife = useMascotLife(mascotState);
 
   const idleTimer = useRef<number | null>(null);
   const chatRef = useRef<CraveBotHandle>(null);
@@ -195,7 +198,6 @@ export default function App() {
     setCombo(hero);
     setApprovalSticker(hero.approvalSticker ?? "CRAVEBOT APPROVED");
     setMascotState("happy");
-    setPage("home");
   };
 
   const openScanMood = () => setPage("mood");
@@ -236,7 +238,7 @@ export default function App() {
   const toggleNeutral = () => setNeutralMode((current) => !current);
   const toggleCompare = () => setCompareStandard((current) => !current);
 
-  const addItem = (item: Combo) => {
+  const addItem = (item: Combo, options?: { openDrawer?: boolean }) => {
     setBagItems((items) => {
       const existing = items.find((entry) => entry.id === item.id);
       if (existing) {
@@ -246,8 +248,10 @@ export default function App() {
       }
       return [...items, { ...item, quantity: 1 }];
     });
-    setBagOpen(true);
+    if (options?.openDrawer !== false) setBagOpen(true);
   };
+
+  const addItemSilent = (item: Combo) => addItem(item, { openDrawer: false });
 
   const handleQuantity = (id: string, delta: number) =>
     setBagItems((items) =>
@@ -277,7 +281,7 @@ export default function App() {
   };
 
   return (
-    <main className="app-shell">
+    <main className={`app-shell ${chatMinimized ? "chat-collapsed" : ""}`}>
       <section
         className={`left-stage page-${page} theme-${theme}`}
         style={
@@ -312,7 +316,7 @@ export default function App() {
             signals={signals}
             onScan={scanMood}
             onJumpToMenu={() => setPage("menu")}
-            onAddItem={addItem}
+            onAddItem={addItemSilent}
           />
         )}
         {page === "menu" && (
@@ -353,16 +357,40 @@ export default function App() {
         branches={branches}
         branch={branch}
         messages={messages}
-        mascotState={mascotState}
         mobileOpen={mobileChatOpen}
+        minimized={chatMinimized}
+        spriteUrl={mascotLife.spriteUrl}
+        popping={mascotLife.popping}
+        onMascotClick={mascotLife.popClick}
+        onInputTyping={mascotLife.notifyTyping}
+        onActivity={mascotLife.notifyActivity}
         onBranchChange={setBranch}
         onCloseMobile={() => setMobileChatOpen(false)}
+        onMinimize={() => setChatMinimized(true)}
         onSend={sendMessage}
       />
 
-      <button className="mobile-chat-tab" onClick={() => setMobileChatOpen(true)}>
+      <button
+        className="mobile-chat-tab"
+        onClick={() => {
+          setMobileChatOpen(true);
+          setChatMinimized(false);
+        }}
+      >
         <span className="online-dot" /> Ask CraveBot
       </button>
+
+      {chatMinimized && (
+        <button
+          className={`chat-fab ${mascotLife.popping ? "pop" : ""}`}
+          onClick={() => setChatMinimized(false)}
+          aria-label="Reopen CraveBot chat"
+        >
+          <img className="chat-fab-mascot" src={mascotLife.spriteUrl} alt="" draggable={false} />
+          <span className="chat-fab-label">CraveBot</span>
+          <span className="online-dot" />
+        </button>
+      )}
 
       <BagDrawer
         branch={branch}

@@ -1,5 +1,6 @@
 import { useEffect, useImperativeHandle, useRef, useState, type FormEvent, forwardRef } from "react";
-import type { Branch, MascotState } from "../types";
+import { MASCOT_FALLBACK } from "../hooks/useMascotLife";
+import type { Branch } from "../types";
 
 export type ChatMessage = { id: number; role: "user" | "bot"; text: string };
 
@@ -12,28 +13,50 @@ type Props = {
   branches: Branch[];
   branch: Branch;
   messages: ChatMessage[];
-  mascotState: MascotState;
   mobileOpen: boolean;
+  minimized: boolean;
+  spriteUrl: string;
+  popping: boolean;
+  onMascotClick: () => void;
+  onInputTyping: (typing: boolean) => void;
+  onActivity: () => void;
   onBranchChange: (branch: Branch) => void;
   onCloseMobile: () => void;
+  onMinimize: () => void;
   onSend: (message: string) => void;
 };
 
-const MASCOT_FALLBACK = "./assets/cravebot.png";
-const mascotSources: Record<MascotState, string> = {
-  idle: "./images/mascot/idle.png",
-  thinking: "./images/mascot/thinking.png",
-  happy: "./images/mascot/happy.png",
-  annoyed: "./images/mascot/annoyed.png",
-};
+function spriteModifier(spriteUrl: string): string {
+  const filename = spriteUrl.split("/").pop() ?? "";
+  const stem = filename.replace(/\.png$/, "");
+  return stem;
+}
 
-function MascotDisplay({ state }: { state: MascotState }) {
+function MascotDisplay({
+  spriteUrl,
+  popping,
+  onClick,
+}: {
+  spriteUrl: string;
+  popping: boolean;
+  onClick: () => void;
+}) {
+  const mod = spriteModifier(spriteUrl);
   return (
-    <div className={`mascot-display mood-${state}`}>
+    <div
+      className={`mascot-display ${popping ? "pop" : ""} sprite-${mod}`}
+      onClick={onClick}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") onClick();
+      }}
+      aria-label="CraveBot — tap for a reaction"
+    >
       <img
-        key={state}
-        src={mascotSources[state]}
-        alt={`CraveBot is ${state}`}
+        src={spriteUrl}
+        alt="CraveBot"
+        draggable={false}
         onError={(event) => {
           const img = event.currentTarget;
           if (img.dataset.fallbackApplied === "1") return;
@@ -41,8 +64,6 @@ function MascotDisplay({ state }: { state: MascotState }) {
           img.src = MASCOT_FALLBACK;
         }}
       />
-      {state === "thinking" && <div className="thought-dots">•••</div>}
-      {state === "annoyed" && <div className="flat-mouth" />}
     </div>
   );
 }
@@ -69,27 +90,49 @@ export const CraveBotSidebar = forwardRef<CraveBotHandle, Props>(function CraveB
     const feed = feedRef.current;
     if (!feed) return;
     feed.scrollTo({ top: feed.scrollHeight, behavior: "smooth" });
-  }, [props.messages, props.mobileOpen, props.mascotState]);
+  }, [props.messages, props.mobileOpen]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    props.onActivity();
     props.onSend(input);
     setInput("");
   };
 
   return (
-    <aside className={`chat-sidebar ${props.mobileOpen ? "mobile-open" : ""}`}>
+    <aside
+      className={`chat-sidebar ${props.mobileOpen ? "mobile-open" : ""} ${
+        props.minimized ? "minimized" : ""
+      }`}
+      aria-hidden={props.minimized}
+    >
       <div className="checker-strip" />
       <div className="chat-header">
         <strong>CRAVEBOT</strong>
         <span>
           <i className="online-dot" /> ONLINE
         </span>
-        <button onClick={props.onCloseMobile} aria-label="Close chat">
+        <button
+          className="chat-minimize-btn"
+          onClick={props.onMinimize}
+          aria-label="Minimize chat"
+          title="Minimize chat"
+        >
+          −
+        </button>
+        <button
+          className="chat-close-btn"
+          onClick={props.onCloseMobile}
+          aria-label="Close chat"
+        >
           ×
         </button>
       </div>
-      <MascotDisplay state={props.mascotState} />
+      <MascotDisplay
+        spriteUrl={props.spriteUrl}
+        popping={props.popping}
+        onClick={props.onMascotClick}
+      />
       <div
         className="chat-feed"
         ref={feedRef}
@@ -119,7 +162,13 @@ export const CraveBotSidebar = forwardRef<CraveBotHandle, Props>(function CraveB
       <div className="chat-controls">
         <div className="prompt-chips">
           {prompts.map((prompt) => (
-            <button onClick={() => props.onSend(prompt)} key={prompt}>
+            <button
+              onClick={() => {
+                props.onActivity();
+                props.onSend(prompt);
+              }}
+              key={prompt}
+            >
               {prompt}
             </button>
           ))}
@@ -128,7 +177,12 @@ export const CraveBotSidebar = forwardRef<CraveBotHandle, Props>(function CraveB
           <input
             ref={inputRef}
             value={input}
-            onChange={(event) => setInput(event.target.value)}
+            onChange={(event) => {
+              setInput(event.target.value);
+              props.onActivity();
+            }}
+            onFocus={() => props.onInputTyping(true)}
+            onBlur={() => props.onInputTyping(false)}
             placeholder="Ask CraveBot anything..."
           />
           <button aria-label="Send message" type="submit">
