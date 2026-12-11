@@ -3,6 +3,7 @@ export type Page = "home" | "mood" | "menu" | "flavor";
 type Props = {
   activePage: Page;
   bagCount: number;
+  hidden?: boolean;
   onNavigate: (page: Page) => void;
   onBag: () => void;
 };
@@ -14,9 +15,9 @@ const tabs: { id: Page; label: string }[] = [
   { id: "flavor", label: "Flavor Profile" },
 ];
 
-export function FloatingNav({ activePage, bagCount, onNavigate, onBag }: Props) {
+export function FloatingNav({ activePage, bagCount, hidden, onNavigate, onBag }: Props) {
   return (
-    <header className="floating-nav">
+    <header className={`floating-nav ${hidden ? "nav-hidden" : ""}`}>
       <button className="brand-lockup" onClick={() => onNavigate("home")} aria-label="CraveOS home">
         <img className="brand-logo" src="./assets/craveos-logo.png" alt="CraveOS" />
       </button>

@@ -54,7 +54,8 @@ export function useMascotLife(mascotState: MascotState): MascotLife {
     });
   }, []);
 
-  // Compute current sprite (priority: reactive > click pop > nap/bored > typing/look > blink > neutral)
+  // Compute current sprite. Idle loop (blink, look) always wins over the resting sprite,
+  // so even while typing the mascot still blinks and glances around.
   let spriteUrl: string;
   if (mascotState === "thinking") spriteUrl = MASCOT_SPRITES.thinking;
   else if (mascotState === "happy") spriteUrl = MASCOT_SPRITES.mindblown_hype;
@@ -63,10 +64,10 @@ export function useMascotLife(mascotState: MascotState): MascotLife {
   else if (idleMode === "nap") spriteUrl = MASCOT_SPRITES.idle_nap;
   else if (idleMode === "bored") spriteUrl = MASCOT_SPRITES.idle_bored;
   else if (idleMode === "blink") spriteUrl = MASCOT_SPRITES.blinking;
-  else if (isTyping) spriteUrl = MASCOT_SPRITES.look_down;
   else if (idleMode === "look-left") spriteUrl = MASCOT_SPRITES.look_left;
   else if (idleMode === "look-right") spriteUrl = MASCOT_SPRITES.look_right;
   else if (idleMode === "look-down") spriteUrl = MASCOT_SPRITES.look_down;
+  else if (isTyping) spriteUrl = MASCOT_SPRITES.look_down;
   else spriteUrl = MASCOT_SPRITES.idle_neutral;
 
   // Fire pop animation on reactive state changes
@@ -108,32 +109,58 @@ export function useMascotLife(mascotState: MascotState): MascotLife {
     let cancelled = false;
     let timer: number | null = null;
 
+    const restingMode = (): IdleMode => {
+      const idleFor = Date.now() - lastActivity.current;
+      if (idleFor > NAP_MS) return "nap";
+      if (idleFor > BORED_MS) return "bored";
+      return "neutral";
+    };
+
+    const runSequence = (
+      steps: Array<[IdleMode, number]>,
+      onDone: () => void,
+    ) => {
+      let i = 0;
+      const playNext = () => {
+        if (cancelled) return;
+        if (i >= steps.length) {
+          setIdleMode((m) => (m === "nap" ? m : restingMode()));
+          onDone();
+          return;
+        }
+        const [mode, ms] = steps[i++];
+        setIdleMode((current) => (current === "nap" ? current : mode));
+        timer = window.setTimeout(playNext, ms);
+      };
+      playNext();
+    };
+
     const scheduleNext = () => {
       if (cancelled) return;
       const wait = BETWEEN_ACTIONS_MIN_MS + Math.random() * BETWEEN_ACTIONS_RANGE_MS;
       timer = window.setTimeout(() => {
         if (cancelled) return;
-        const canLook = !isTyping;
-        const doLook = canLook && Math.random() < LOOK_PROBABILITY;
+        const doLook = Math.random() < LOOK_PROBABILITY;
         if (doLook) {
           const directions: IdleMode[] = ["look-left", "look-right", "look-down"];
           const pick = directions[Math.floor(Math.random() * directions.length)];
-          setIdleMode((mode) => (mode === "neutral" || mode === "bored" ? pick : mode));
-          const dur = LOOK_DURATION_MIN_MS + Math.random() * LOOK_DURATION_RANGE_MS;
-          timer = window.setTimeout(() => {
-            if (cancelled) return;
-            setIdleMode((m) =>
-              m === "look-left" || m === "look-right" || m === "look-down" ? "neutral" : m,
+          if (pick === "look-down") {
+            // Full room scan: right → left → down → blink → neutral
+            runSequence(
+              [
+                ["look-right", 900],
+                ["look-left", 900],
+                ["look-down", 1100],
+                ["blink", BLINK_DURATION_MS],
+              ],
+              scheduleNext,
             );
-            scheduleNext();
-          }, dur);
+          } else {
+            const dur = LOOK_DURATION_MIN_MS + Math.random() * LOOK_DURATION_RANGE_MS;
+            runSequence([[pick, dur]], scheduleNext);
+          }
         } else {
-          setIdleMode((mode) => (mode === "neutral" || mode === "bored" ? "blink" : mode));
-          timer = window.setTimeout(() => {
-            if (cancelled) return;
-            setIdleMode((m) => (m === "blink" ? "neutral" : m));
-            scheduleNext();
-          }, BLINK_DURATION_MS);
+          runSequence([["blink", BLINK_DURATION_MS]], scheduleNext);
         }
       }, wait);
     };

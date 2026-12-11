@@ -303,10 +303,6 @@ export function MoodScanView({
               Skip straight to camera →
             </button>
           </section>
-          <small className="intake-fineprint">
-            CraveOS captures a single frame locally and sends it to CraveBot's vision model. Nothing
-            is stored. Toggle Neutral Mode in Flavor Profile to opt out entirely.
-          </small>
         </div>
 
         <div className={`mood-step ${step === "scanning" ? "on" : ""}`}>

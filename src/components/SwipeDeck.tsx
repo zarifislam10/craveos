@@ -180,7 +180,7 @@ export function SwipeDeck({ picks, mood, neutralMode, onAdd, onDone, onRescan }:
           onClick={() => swipe("left")}
           aria-label="Skip this pick"
         >
-          ×
+          <span className="swipe-btn-glyph">×</span>
         </button>
         <div className="swipe-hint">Drag · Arrow keys · Tap buttons</div>
         <button
@@ -188,7 +188,7 @@ export function SwipeDeck({ picks, mood, neutralMode, onAdd, onDone, onRescan }:
           onClick={() => swipe("right")}
           aria-label="Add this pick to bag"
         >
-          ♥
+          <span className="swipe-btn-glyph heart">♥</span>
         </button>
       </div>
     </section>

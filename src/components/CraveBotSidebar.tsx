@@ -64,6 +64,13 @@ function MascotDisplay({
           img.src = MASCOT_FALLBACK;
         }}
       />
+      {mod === "thinking" && (
+        <div className="thought-dots" aria-label="CraveBot is thinking">
+          <span />
+          <span />
+          <span />
+        </div>
+      )}
     </div>
   );
 }

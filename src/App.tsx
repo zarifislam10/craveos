@@ -76,7 +76,26 @@ export default function App() {
   const [mobileChatOpen, setMobileChatOpen] = useState(false);
   const [chatMinimized, setChatMinimized] = useState(false);
   const [mascotState, setMascotState] = useState<MascotState>("idle");
+  const [navHidden, setNavHidden] = useState(false);
   const mascotLife = useMascotLife(mascotState);
+
+  const lastScrollRef = useRef(0);
+  useEffect(() => {
+    lastScrollRef.current = 0;
+    setNavHidden(false);
+    const handleScroll = (event: Event) => {
+      const target = event.target as HTMLElement;
+      if (!target?.classList?.contains("page-stage")) return;
+      const current = target.scrollTop;
+      const delta = current - lastScrollRef.current;
+      if (Math.abs(delta) < 6) return;
+      if (delta > 0 && current > 80) setNavHidden(true);
+      else if (delta < 0) setNavHidden(false);
+      lastScrollRef.current = current;
+    };
+    document.addEventListener("scroll", handleScroll, { capture: true, passive: true });
+    return () => document.removeEventListener("scroll", handleScroll, { capture: true });
+  }, [page]);
 
   const idleTimer = useRef<number | null>(null);
   const chatRef = useRef<CraveBotHandle>(null);
@@ -294,6 +313,7 @@ export default function App() {
         <FloatingNav
           activePage={page}
           bagCount={bagCount}
+          hidden={navHidden}
           onNavigate={setPage}
           onBag={() => setBagOpen(true)}
         />
