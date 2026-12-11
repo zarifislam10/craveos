@@ -231,11 +231,12 @@ export function MenuView({
         </div>
 
         <div className="menu-grid">
-          {filtered.map((item) => {
+          {filtered.map((item, index) => {
             const priceWithSurge = item.price + (neutralMode ? 0 : branchSurge);
             return <MarketCard
               key={item.id}
               item={item}
+              index={index + 1}
               priceWithSurge={priceWithSurge}
               branchSurge={branchSurge}
               neutralMode={neutralMode}
@@ -316,6 +317,7 @@ export function MenuView({
 
 function MarketCard({
   item,
+  index,
   priceWithSurge,
   branchSurge,
   neutralMode,
@@ -323,6 +325,7 @@ function MarketCard({
   onAdd,
 }: {
   item: MenuItem;
+  index: number;
   priceWithSurge: number;
   branchSurge: number;
   neutralMode: boolean;
@@ -334,41 +337,37 @@ function MarketCard({
       {!(neutralMode && (item.badge === "SURGE" || item.badge === "BEST VALUE")) && (
         <span className={`menu-sticker tone-${item.badgeTone}`}>{item.badge}</span>
       )}
-      <div className="menu-card-inner glass-panel">
-        <div className="menu-card-image">
-          <img
-            src={foodImage(item.imageKey)}
-            alt={item.title}
-            onError={(event) => {
-              const img = event.currentTarget;
-              if (img.dataset.fallbackApplied === "1") return;
-              img.dataset.fallbackApplied = "1";
-              img.src = "./assets/crave-combo-v3.png";
-            }}
-          />
-        </div>
-        <div className="menu-price-float">
+      <div className="menu-oval">
+        <span className="menu-number">{String(index).padStart(2, "0")}</span>
+        <img
+          className="menu-oval-img"
+          src={foodImage(item.imageKey)}
+          alt={item.title}
+          onError={(event) => {
+            const img = event.currentTarget;
+            if (img.dataset.fallbackApplied === "1") return;
+            img.dataset.fallbackApplied = "1";
+            img.src = "./assets/crave-combo-v3.png";
+          }}
+        />
+        <div className="menu-oval-price">
           <PriceTag price={priceWithSurge} compact />
         </div>
-        {item.branchOrigin && (
-          <span className="origin-stamp glass-pill">{item.branchOrigin}</span>
-        )}
-        <div className="menu-card-footer">
-          <div>
-            <h2>{item.title}</h2>
-            <p>{item.description}</p>
-            {compareStandard && (
-              <div className="compare-row small">
-                <span>Base ${item.price.toFixed(2)}</span>
-                <span>·</span>
-                <span>Surge ${(item.price + branchSurge).toFixed(2)}</span>
-              </div>
-            )}
+      </div>
+      <div className="menu-card-body">
+        <h2>{item.title}</h2>
+        <p>{item.description}</p>
+        {item.branchOrigin && <span className="origin-stamp glass-pill">{item.branchOrigin}</span>}
+        {compareStandard && (
+          <div className="compare-row small">
+            <span>Base ${item.price.toFixed(2)}</span>
+            <span>·</span>
+            <span>Surge ${(item.price + branchSurge).toFixed(2)}</span>
           </div>
-          <button className="orange-cta mini" onClick={() => onAdd(item)}>
-            + Add
-          </button>
-        </div>
+        )}
+        <button className="orange-cta mini" onClick={() => onAdd(item)}>
+          + Add
+        </button>
       </div>
     </article>
   );

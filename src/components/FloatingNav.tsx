@@ -18,7 +18,7 @@ export function FloatingNav({ activePage, bagCount, onNavigate, onBag }: Props) 
   return (
     <header className="floating-nav">
       <button className="brand-lockup" onClick={() => onNavigate("home")} aria-label="CraveOS home">
-        <span className="wordmark">CRAVEOS</span>
+        <img className="brand-logo" src="./assets/craveos-logo.png" alt="CraveOS" />
       </button>
       <nav className="glass-pill nav-tabs" aria-label="Primary navigation">
         {tabs.map((tab) => (
