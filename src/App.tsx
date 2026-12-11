@@ -83,7 +83,11 @@ export default function App() {
     [neutralMode, mood.theme],
   );
 
-  const effectiveSurge = neutralMode ? 0 : branch.surge;
+  const effectiveSurge = neutralMode
+    ? 0
+    : combo.surgeAmount !== undefined
+      ? combo.surgeAmount
+      : branch.surge;
   const displayPrice = useMemo(() => combo.price + effectiveSurge, [combo, effectiveSurge]);
   const bagCount = bagItems.reduce((count, item) => count + item.quantity, 0);
 
@@ -117,6 +121,7 @@ export default function App() {
         branchOrigin: rec.branchOrigin,
         whyPicked: rec.whyPicked,
         approvalSticker: rec.approvalSticker,
+        surgeAmount: rec.surgeAmount,
       };
       setCombo(next);
       setApprovalSticker(rec.approvalSticker || "CRAVEBOT APPROVED");
@@ -303,10 +308,11 @@ export default function App() {
         {page === "mood" && (
           <MoodScanView
             mood={mood}
-            theme={theme}
             neutralMode={neutralMode}
+            signals={signals}
             onScan={scanMood}
             onJumpToMenu={() => setPage("menu")}
+            onAddItem={addItem}
           />
         )}
         {page === "menu" && (

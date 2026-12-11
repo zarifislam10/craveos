@@ -90,21 +90,31 @@ export const CraveBotSidebar = forwardRef<CraveBotHandle, Props>(function CraveB
         </button>
       </div>
       <MascotDisplay state={props.mascotState} />
-      <div className="chat-feed" ref={feedRef}>
-        {props.messages.map((message) => (
-          <div className={`message-row ${message.role}`} key={message.id}>
-            {message.role === "bot" && (
-              <img
-                src={MASCOT_FALLBACK}
-                alt=""
-                onError={(event) => {
-                  event.currentTarget.style.display = "none";
-                }}
-              />
-            )}
-            <div className="message-bubble">{message.text}</div>
-          </div>
-        ))}
+      <div
+        className="chat-feed"
+        ref={feedRef}
+        style={{
+          maskImage: "linear-gradient(to bottom, transparent 0px, black 48px, black 100%)",
+          WebkitMaskImage:
+            "linear-gradient(to bottom, transparent 0px, black 48px, black 100%)",
+        }}
+      >
+        <div className="chat-feed-inner">
+          {props.messages.map((message) => (
+            <div className={`message-row ${message.role}`} key={message.id}>
+              {message.role === "bot" && (
+                <img
+                  src={MASCOT_FALLBACK}
+                  alt=""
+                  onError={(event) => {
+                    event.currentTarget.style.display = "none";
+                  }}
+                />
+              )}
+              <div className="message-bubble">{message.text}</div>
+            </div>
+          ))}
+        </div>
       </div>
       <div className="chat-controls">
         <div className="prompt-chips">

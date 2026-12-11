@@ -31,6 +31,7 @@ export type Combo = {
   branchOrigin?: string;
   whyPicked?: string;
   approvalSticker?: string;
+  surgeAmount?: number;
 };
 
 export type BagItem = Combo & { quantity: number };

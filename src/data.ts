@@ -388,6 +388,48 @@ export function cravingHintFrom(mood: MoodState): string {
   return "Something warm";
 }
 
+export function buildSwipeDeck(mood: MoodState, signals: FlavorSignals): Combo[] {
+  const results: Combo[] = [];
+  const hero = pickHeroCombo(mood, signals);
+  results.push(hero);
+
+  const hardFiltered = menuItems.filter((item) => {
+    if (signals.allergies.includes("Gluten-Free") && !item.filters.includes("Gluten-Free")) return false;
+    if (signals.allergies.includes("Dairy-Free") && !item.filters.includes("Dairy-Free")) return false;
+    if (signals.diets.includes("Vegan") && !item.filters.includes("Vegan")) return false;
+    if (signals.diets.includes("Vegetarian") && !item.filters.includes("Vegetarian")) return false;
+    if (signals.diets.includes("Kosher-Friendly") && !item.filters.includes("Kosher-Friendly")) return false;
+    if (signals.diets.includes("Halal") && !item.filters.includes("Halal") && !item.filters.includes("Vegan") && !item.filters.includes("Vegetarian")) return false;
+    return true;
+  });
+
+  const scored = hardFiltered
+    .map((item) => {
+      let score = 0;
+      if (signals.regions.some((region) => item.aisle === region.split(" ")[0])) score += 2;
+      if (signals.regions.includes("South Asian") && item.aisle === "South Asian") score += 2;
+      if (signals.regions.includes("East Asian") && item.aisle === "East Asian") score += 2;
+      if (signals.regions.includes("Middle Eastern") && item.aisle === "Middle Eastern") score += 2;
+      if (signals.regions.includes("Latin / Caribbean") && item.aisle === "Latin") score += 2;
+      if (mood.heart === "exhausted" && (item.filters.includes("Real Heat") || item.aisle === "East Asian")) score += 1;
+      if (mood.heart === "stress" && item.filters.includes("Under $8")) score += 1;
+      if (mood.time === "morning" && item.filters.includes("Vegetarian")) score += 1;
+      if (item.price <= mood.budget) score += 1;
+      if (signals.diets.includes("Healthy / Clean") && item.aisle === "Healthy") score += 2;
+      return { item, score };
+    })
+    .sort((a, b) => b.score - a.score);
+
+  for (const { item } of scored) {
+    if (results.length >= 6) break;
+    if (!results.find((r) => r.id === item.id)) {
+      results.push(item);
+    }
+  }
+
+  return results.slice(0, 6);
+}
+
 export function themeFromMood(mood: MoodState, neutral: boolean): MoodState["theme"] {
   if (neutral) return "neutral";
   if (mood.heart === "calm" && mood.time === "midday") return "bright";
