@@ -68,6 +68,15 @@
   background-attachment: local;
   transition: background-color 0.6s ease;
 }
+.sky-background {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
 .theme-bright {
   background-color: #4da8ff;
 }
@@ -312,6 +321,14 @@
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.mood-pill-copy {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mood-pill-copy-track {
+  display: inline-block;
 }
 .mood-pill-cta {
   border: 0;
@@ -2607,6 +2624,21 @@
   .mood-pill-cta {
     font-size: 9px;
     padding: 4px 8px;
+  }
+  .mood-pill-copy {
+    flex: 1 1 auto;
+    text-overflow: clip;
+  }
+  .mood-pill-copy-track {
+    width: max-content;
+    max-width: none;
+    padding-right: 28px;
+    animation: mood-pill-marquee 9s ease-in-out infinite alternate;
+  }
+
+  @keyframes mood-pill-marquee {
+    0%, 22% { transform: translateX(0); }
+    78%, 100% { transform: translateX(-38%); }
   }
 
   /* Chat FAB — hide on mobile (use mobile-chat-tab instead) */

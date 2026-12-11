@@ -44,7 +44,7 @@ const greeting: ChatMessage = {
 };
 
 const API_URL = `${import.meta.env.VITE_API_URL || ""}/api/chat`;
-const SKY_URL = `url("${import.meta.env.BASE_URL}assets/crave-sky.png")`;
+const SKY_URL = `${import.meta.env.BASE_URL}assets/crave-sky.png`;
 
 const SKY_TINTS: Record<MoodTheme, string> = {
   bright:
@@ -198,8 +198,10 @@ export default function App() {
       ? ` home palate: ${signals.regions.join(", ")};`
       : "";
     const spiceLine = ` spice: ${signals.spice};`;
+    const tasteLine = ` taste balance: ${signals.saltSweet}% sweet;`;
+    const textureLine = ` texture balance: ${signals.crunchMelt}% melt;`;
     void sendMessage(
-      `Build me a meal for ${dietLine};${allergyLine}${regionLine}${spiceLine} mood ${mood.descriptor}, budget under $${mood.budget}, branch ${branch.name}.`,
+      `Build me a meal for ${dietLine};${allergyLine}${regionLine}${spiceLine}${tasteLine}${textureLine} mood ${mood.descriptor}, budget under $${mood.budget}, branch ${branch.name}.`,
     );
     setPage("home");
   };
@@ -303,13 +305,9 @@ export default function App() {
     <main className={`app-shell ${chatMinimized ? "chat-collapsed" : ""}`}>
       <section
         className={`left-stage page-${page} theme-${theme}`}
-        style={
-          {
-            ["--sky-url" as string]: SKY_URL,
-            ["--sky-tint" as string]: SKY_TINTS[theme],
-          } as React.CSSProperties
-        }
+        style={{ ["--sky-tint" as string]: SKY_TINTS[theme] } as React.CSSProperties}
       >
+        <img className="sky-background" src={SKY_URL} alt="" aria-hidden="true" />
         <FloatingNav
           activePage={page}
           bagCount={bagCount}

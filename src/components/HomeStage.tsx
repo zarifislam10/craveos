@@ -40,8 +40,10 @@ export function HomeStage({
       <div className="home-content">
         <div className="mood-pill glass-pill">
           <span className="online-dot" />
-          <span>
-            Mood: <strong>{mood.descriptor}</strong> · Craving: <strong>{mood.cravingHint}</strong>
+          <span className="mood-pill-copy">
+            <span className="mood-pill-copy-track">
+              Mood: <strong>{mood.descriptor}</strong> · Craving: <strong>{mood.cravingHint}</strong>
+            </span>
           </span>
           <button className="mood-pill-cta" onClick={onScanMood}>
             Scan My Mood →
